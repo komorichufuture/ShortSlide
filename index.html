@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎬 スライドエディタ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0d0f18;--panel:#141724;--panel2:#1c2035;--border:#252a42;
+  --accent:#00e5b4;--text:#dce0f0;--text2:#5e6580;--danger:#ff4566;--r:8px;
+  --tb:48px;--tabs:48px;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Hiragino Sans','Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);font-size:13px;display:flex;flex-direction:column}
+
+/* ── TOOLBAR ── */
+#toolbar{height:var(--tb);background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:8px;flex-shrink:0;z-index:10}
+#toolbar h1{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.05em;white-space:nowrap}
+.spacer{flex:1}
+select{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:5px 7px;border-radius:var(--r);font-size:11px;cursor:pointer;font-family:inherit}
+.btn{padding:6px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--panel2);color:var(--text);cursor:pointer;font-size:11px;white-space:nowrap;font-family:inherit;touch-action:manipulation}
+.btn:active{opacity:.7}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.danger:active{background:var(--danger);color:#fff}
+.icon-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:var(--r);border:1px solid var(--border);background:var(--panel2);cursor:pointer;font-size:15px;flex-shrink:0;touch-action:manipulation;user-select:none}
+.icon-btn:active{opacity:.7}
+.icon-btn.primary{background:var(--accent);border-color:var(--accent);color:#000}
+
+/* ── WORKSPACE ── */
+#workspace{flex:1;min-height:0;display:grid;grid-template-columns:150px 1fr 242px;overflow:hidden}
+
+/* ── PANELS ── */
+.panel{display:flex;flex-direction:column;overflow:hidden}
+#panel-cuts{background:var(--panel);border-right:1px solid var(--border)}
+#panel-preview{background:#080a12;align-items:center;justify-content:center;gap:12px}
+#panel-props{background:var(--panel);border-left:1px solid var(--border);overflow-y:auto}
+
+/* ── CUTS PANEL ── */
+#cuts-hdr{padding:8px 10px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.09em;flex-shrink:0}
+#slide-list{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:5px}
+#cuts-add{padding:6px;flex-shrink:0}
+#cuts-add .btn{width:100%}
+
+/* ── SLIDE THUMBS ── */
+.sthumb{border:2px solid var(--border);border-radius:6px;cursor:pointer;overflow:hidden;position:relative;background:#000;flex-shrink:0}
+.sthumb.active{border-color:var(--accent)}
+.sthumb canvas{width:100%;height:auto;display:block}
+.sthumb-info{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.75);padding:3px 6px;display:flex;justify-content:space-between;align-items:center;font-size:10px}
+.sdel{color:var(--danger);cursor:pointer;padding:2px 5px;border-radius:3px;touch-action:manipulation}
+.sdel:active{background:var(--danger);color:#fff}
+
+/* MOBILE: horizontal slide strip */
+#slide-list.horiz{flex-direction:row;overflow-x:auto;overflow-y:hidden;flex:unset;padding:8px;height:100%}
+#slide-list.horiz .sthumb{width:70px}
+
+/* ── CANVAS ── */
+#preview-canvas{display:block;background:#000;box-shadow:0 0 40px rgba(0,0,0,.5)}
+#playback-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 10px;flex-shrink:0;width:100%}
+#timeline{flex:1;min-width:80px;max-width:200px;height:4px;background:var(--panel2);border-radius:2px}
+#tl-prog{height:100%;background:var(--accent);border-radius:2px;width:0%}
+#time-disp{font-size:10px;color:var(--text2);font-variant-numeric:tabular-nums;min-width:72px;text-align:right}
+
+/* ── PROPS ── */
+.psec{border-bottom:1px solid var(--border);padding:10px}
+.psec h3{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--text2);margin-bottom:8px}
+.pr{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.pr label{font-size:11px;color:var(--text2);min-width:50px;flex-shrink:0}
+.pr input[type=text],.pr input[type=number],.pr textarea,.pr select{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 7px;border-radius:5px;font-size:12px;font-family:inherit;min-width:0}
+.pr textarea{resize:vertical}
+.pr input[type=color]{width:32px;height:26px;border:none;border-radius:5px;cursor:pointer;background:transparent}
+.pr input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+.unit{font-size:10px;color:var(--text2);min-width:28px;text-align:right;white-space:nowrap;flex-shrink:0}
+.rg{display:flex;gap:10px}
+.rg label{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text2);cursor:pointer;min-width:auto}
+input[type=radio]{accent-color:var(--accent)}
+.tli{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px;margin-bottom:5px;cursor:pointer}
+.tli.active{border-color:var(--accent)}
+.tli-hdr{display:flex;justify-content:space-between;align-items:center}
+.tprev{font-size:10px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:6px}
+.fdisp{font-size:10px;color:var(--text2);word-break:break-all;line-height:1.5;margin-bottom:6px}
+.font-prev{padding:7px 10px;background:var(--bg);border:1px solid var(--border);border-radius:5px;font-size:20px;color:var(--text);text-align:center;margin-bottom:7px;letter-spacing:.05em}
+#no-slide{color:var(--text2);text-align:center;padding:30px 15px;font-size:11px}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── MOBILE TAB BAR ── */
+#mob-tabs{display:none;height:var(--tabs);background:var(--panel);border-top:1px solid var(--border);flex-shrink:0;z-index:10}
+.mtab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;color:var(--text2);border:none;background:transparent;font-family:inherit;cursor:pointer;touch-action:manipulation;border-top:2px solid transparent;padding-top:2px}
+.mtab span{font-size:16px;line-height:1}
+.mtab.active{color:var(--accent);border-top-color:var(--accent)}
+.mtab:active{background:var(--panel2)}
+
+/* ── MOBILE LAYOUT ── */
+@media(max-width:680px){
+  #toolbar h1{display:none}
+  select{max-width:120px;font-size:10px}
+  #mob-tabs{display:flex}
+  /* workspace becomes a stacked container */
+  #workspace{grid-template-columns:1fr;position:relative}
+  /* all panels absolutely positioned, fill workspace */
+  .panel{position:absolute;inset:0;display:none}
+  .panel.mob-active{display:flex}
+  /* cuts panel: horizontal strip */
+  #panel-cuts{flex-direction:column}
+  #slide-list{flex-direction:row;overflow-x:auto;overflow-y:hidden;flex:1;padding:8px;gap:8px}
+  #slide-list .sthumb{width:72px;flex-shrink:0}
+  #cuts-hdr{display:none}
+  #cuts-add{padding:8px;display:flex;align-items:center}
+  #cuts-add .btn{width:auto}
+}
+
+/* ── EXPORT ── */
+#exp-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:200;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#exp-ov.show{display:flex}
+#exp-bw{width:260px;height:5px;background:var(--panel2);border-radius:3px}
+#exp-bar{height:100%;background:var(--accent);border-radius:3px;width:0%;transition:width .3s}
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <h1>🎬 スライドエディタ</h1>
+  <select id="ratio-sel">
+    <option value="9:16">9:16 縦（TikTok）</option>
+    <option value="1:1">1:1 正方形</option>
+    <option value="4:5">4:5（インスタ）</option>
+    <option value="16:9">16:9 横</option>
+  </select>
+  <div class="spacer"></div>
+  <div class="icon-btn" id="play-btn" title="プレビュー">▶</div>
+  <div class="icon-btn primary" id="export-btn" title="書き出し">⬇</div>
+</div>
+
+<div id="workspace">
+  <!-- カット一覧 -->
+  <div class="panel" id="panel-cuts">
+    <div id="cuts-hdr">カット一覧</div>
+    <div id="slide-list"></div>
+    <div id="cuts-add"><button class="btn" id="add-btn">＋ カット追加</button></div>
+  </div>
+
+  <!-- プレビュー -->
+  <div class="panel mob-active" id="panel-preview">
+    <canvas id="preview-canvas"></canvas>
+    <div id="playback-controls">
+      <div class="icon-btn" id="prev-btn">◀</div>
+      <div class="icon-btn" id="stop-btn">■</div>
+      <div class="icon-btn" id="next-btn">▶</div>
+      <div id="timeline"><div id="tl-prog"></div></div>
+      <div id="time-disp">0.0 / 0.0s</div>
+    </div>
+  </div>
+
+  <!-- 設定 -->
+  <div class="panel" id="panel-props">
+    <div id="no-slide">カットを選択してください</div>
+  </div>
+</div>
+
+<!-- モバイルタブ -->
+<div id="mob-tabs">
+  <button class="mtab" data-tab="cuts"><span>🎞</span>カット</button>
+  <button class="mtab active" data-tab="preview"><span>▶</span>プレビュー</button>
+  <button class="mtab" data-tab="props"><span>⚙</span>設定</button>
+</div>
+
+<!-- エクスポート -->
+<div id="exp-ov">
+  <div style="color:#fff;font-size:13px">書き出し中...</div>
+  <div id="exp-bw"><div id="exp-bar"></div></div>
+  <div id="exp-status" style="font-size:11px;color:var(--text2)"></div>
+  <button class="btn" id="exp-cancel">キャンセル</button>
+</div>
+
+<script>
+// ── FONTS ────────────────────────────────────────
+const FONTS=[
+  {l:'ゴシック体', v:'"Noto Sans JP"'},
+  {l:'明朝体',     v:'"Noto Serif JP"'},
+];
+
+// ── RATIOS ───────────────────────────────────────
+const RATIOS={
+  '9:16':{w:9,h:16,ew:1080,eh:1920},
+  '1:1': {w:1,h:1, ew:1080,eh:1080},
+  '4:5': {w:4,h:5, ew:1080,eh:1350},
+  '16:9':{w:16,h:9,ew:1920,eh:1080},
+};
+
+// ── STATE ────────────────────────────────────────
+const S={slides:[],cur:-1,ratio:'9:16',selTid:null,playing:false};
+let playTimer=null, cW=300, cH=533;
+const TCTX={};
+const uid=()=>Math.random().toString(36).slice(2,8);
+
+function newSlide(){
+  return{id:uid(),dur:3,bgType:'solid',bgColor:'#1a1a2e',bgFrom:'#1a1a2e',bgTo:'#16213e',bgAngle:135,texts:[],image:null,audio:null,_img:null};
+}
+function newText(){
+  return{id:uid(),content:'テキスト',x:50,y:50,sz:8,color:'#ffffff',family:'"Noto Sans JP",sans-serif',bold:false,italic:false,align:'center',shadow:true,vertical:false,anim:'none',animDur:1,animDelay:0};
+}
+
+// ── MOBILE TAB ───────────────────────────────────
+let mobTab='preview';
+function isMobile(){return window.innerWidth<=680;}
+
+function setTab(tab){
+  mobTab=tab;
+  document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('mob-active'));
+  document.getElementById('panel-'+tab).classList.add('mob-active');
+  if(tab==='preview') requestAnimationFrame(()=>{sizeCanvas();redrawPreview();});
+}
+
+document.querySelectorAll('.mtab').forEach(b=>b.addEventListener('click',()=>{
+  setTab(b.dataset.tab);
+}));
+
+// ── CANVAS ───────────────────────────────────────
+const pc=document.getElementById('preview-canvas');
+const ctx=pc.getContext('2d');
+
+function sizeCanvas(){
+  const r=RATIOS[S.ratio];
+  const area=document.getElementById('panel-preview');
+  const rect=area.getBoundingClientRect();
+  const mh=rect.height-60, mw=rect.width-20;
+  if(mh<10||mw<10) return;
+  if(r.w/r.h>mw/mh){cW=mw;cH=Math.round(mw*r.h/r.w);}
+  else{cH=mh;cW=Math.round(mh*r.w/r.h);}
+  cW=Math.max(10,cW);cH=Math.max(10,cH);
+  pc.width=cW;pc.height=cH;
+  pc.style.width=cW+'px';pc.style.height=cH+'px';
+}
+
+function drawSlide(sl,dc,dw,dh,hlTid,elapsed){
+  if(!sl){dc.fillStyle='#111';dc.fillRect(0,0,dw,dh);return;}
+  if(sl.bgType==='gradient'){
+    const a=sl.bgAngle*Math.PI/180,cx=dw/2,cy=dh/2,len=Math.hypot(dw,dh)/2;
+    const g=dc.createLinearGradient(cx-Math.cos(a)*len,cy-Math.sin(a)*len,cx+Math.cos(a)*len,cy+Math.sin(a)*len);
+    g.addColorStop(0,sl.bgFrom);g.addColorStop(1,sl.bgTo);dc.fillStyle=g;
+  }else{dc.fillStyle=sl.bgColor;}
+  dc.fillRect(0,0,dw,dh);
+  if(sl.image&&sl._img){
+    const img=sl._img,sc=sl.image.scale||1,bw=dw*0.9*sc,bh=bw*(img.naturalHeight/img.naturalWidth);
+    dc.globalAlpha=sl.image.opacity??1;
+    dc.drawImage(img,(sl.image.x/100)*dw-bw/2,(sl.image.y/100)*dh-bh/2,bw,bh);
+    dc.globalAlpha=1;
+  }
+  // カーソル点滅状態（elapsed が秒単位）
+  const showCursor = elapsed!=null && Math.floor(elapsed*2)%2===0;
+  for(const t of sl.texts){
+    // ── タイピングアニメ: 表示文字数を計算 ──
+    let displayContent = t.content;
+    let typingDone = true;
+    if(t.anim==='typing' && elapsed!=null){
+      const delay = t.animDelay||0;
+      const dur   = t.animDur||1;
+      const allChars=[...t.content];
+      const total=allChars.length;
+      const progress=Math.max(0,(elapsed-delay)/dur);
+      const visible=Math.min(total,Math.floor(progress*total));
+      displayContent=allChars.slice(0,visible).join('');
+      typingDone = visible>=total;
+    }
+    const fs=(t.sz/100)*dh;
+    const parts=[];
+    if(t.italic)parts.push('italic');
+    if(t.bold)parts.push('bold');
+    parts.push(`${fs}px`,t.family);
+    dc.font=parts.join(' ');
+    dc.textBaseline='middle';
+    const tx=(t.x/100)*dw,ty=(t.y/100)*dh;
+    if(t.shadow){dc.shadowColor='rgba(0,0,0,.85)';dc.shadowBlur=fs*.35;dc.shadowOffsetX=2;dc.shadowOffsetY=2;}
+    dc.fillStyle=t.color;
+
+    if(t.vertical){
+      const lines=displayContent.split('\n');
+      const cw=fs*1.2, lh=fs*1.35;
+      const totalW=lines.length*cw;
+      let startX=tx+totalW/2-cw/2;
+      dc.textAlign='center';
+      lines.forEach((line,col)=>{
+        const chars=[...line];
+        // 最後の列の末尾にカーソル追加
+        const isLastCol = col===lines.length-1;
+        const totalH=(chars.length+(isLastCol&&!typingDone&&showCursor?1:0))*lh;
+        let sy=ty-((([...t.content].join('').split('\n')[0]||'').length?[...t.content.split('\n')].map(l=>[...l].length):[])[0]||chars.length)*lh/2+lh/2;
+        // シンプルに中央揃え計算
+        const allLines=t.content.split('\n');
+        const maxLen=Math.max(...allLines.map(l=>[...l].length));
+        sy=ty-maxLen*lh/2+lh/2;
+        const cx=startX-col*cw;
+        chars.forEach((ch,row)=>{
+          const rotate=/[「」『』【】（）()[\]｛｝{}〔〕〈〉《》、。，．・…‥]/.test(ch);
+          if(rotate){dc.save();dc.translate(cx,sy+row*lh);dc.rotate(Math.PI/2);dc.fillText(ch,0,0);dc.restore();}
+          else{dc.fillText(ch,cx,sy+row*lh);}
+        });
+        // カーソル描画（縦書き）
+        if(isLastCol&&!typingDone&&showCursor){
+          dc.fillText('_',cx,sy+chars.length*lh);
+        }
+      });
+      dc.shadowColor='transparent';dc.shadowBlur=0;
+      if(t.id===hlTid){
+        dc.strokeStyle='#00e5b4';dc.lineWidth=1.5;dc.setLineDash([4,3]);
+        const allLines=t.content.split('\n');
+        const maxChars=Math.max(...allLines.map(l=>[...l].length));
+        dc.strokeRect(tx-totalW/2-5,ty-maxChars*lh/2-5,totalW+10,maxChars*lh+10);
+        dc.setLineDash([]);
+      }
+    }else{
+      dc.textAlign=t.align||'center';
+      const lines=displayContent.split('\n'),lh=fs*1.35,sy=ty-((lines.length-1)*lh)/2;
+      lines.forEach((l,i)=>{
+        const isLast=i===lines.length-1;
+        const lineText = (isLast&&!typingDone&&showCursor) ? l+'|' : l;
+        dc.fillText(lineText,tx,sy+i*lh);
+      });
+      dc.shadowColor='transparent';dc.shadowBlur=0;
+      if(t.id===hlTid){
+        const tw=dc.measureText(t.content).width,th=lines.length*lh;
+        let bx=tx;if(t.align==='center')bx-=tw/2;else if(t.align==='right')bx-=tw;
+        dc.strokeStyle='#00e5b4';dc.lineWidth=1.5;dc.setLineDash([4,3]);
+        dc.strokeRect(bx-5,sy-fs/2-5,tw+10,th+10);dc.setLineDash([]);
+      }
+    }
+  }
+}
+
+function redrawPreview(){drawSlide(S.cur>=0?S.slides[S.cur]:null,ctx,cW,cH,S.selTid);}
+function rThumb(sl){const c=TCTX[sl.id];if(!c)return;drawSlide(sl,c.getContext('2d'),c.width,c.height,null);}
+
+// ── SLIDE LIST ───────────────────────────────────
+function makeThumbEl(sl,idx){
+  const r=RATIOS[S.ratio];
+  const div=document.createElement('div');
+  div.className='sthumb'+(idx===S.cur?' active':'');
+  const tw=130,th=Math.round(tw*r.h/r.w);
+  const c=document.createElement('canvas');c.width=tw;c.height=th;div.appendChild(c);
+  TCTX[sl.id]=c;rThumb(sl);
+  const info=document.createElement('div');info.className='sthumb-info';
+  info.innerHTML=`<span>#${idx+1}·${sl.dur}s</span><span class="sdel" data-i="${idx}">×</span>`;
+  div.appendChild(info);
+  div.addEventListener('click',e=>{
+    if(e.target.classList.contains('sdel')){delSlide(+e.target.dataset.i);return;}
+    selSlide(idx);
+    if(isMobile())setTab('preview');
+  });
+  return div;
+}
+
+function renderList(){
+  const list=document.getElementById('slide-list');
+  list.innerHTML='';
+  S.slides.forEach((sl,i)=>list.appendChild(makeThumbEl(sl,i)));
+}
+
+// ── PROPS ────────────────────────────────────────
+function renderProps(){
+  const p=document.getElementById('panel-props');
+  if(S.cur<0||S.cur>=S.slides.length){p.innerHTML='<div id="no-slide">カットを選択してください</div>';return;}
+  const sl=S.slides[S.cur],st=sl.texts.find(t=>t.id===S.selTid);
+  p.innerHTML=buildPropsHTML(sl,st);
+  bindProps(sl,st,p);
+}
+
+function buildPropsHTML(sl,st){
+  return`
+<div class="psec"><h3>カット設定</h3>
+  <div class="pr"><label>表示秒数</label><input type="number" class="p-dur" value="${sl.dur}" min=".5" max="60" step=".5" style="width:60px"><span class="unit">秒</span></div>
+</div>
+<div class="psec"><h3>背景</h3>
+  <div class="pr"><div class="rg">
+    <label><input type="radio" name="bgt" value="solid" ${sl.bgType==='solid'?'checked':''}> 単色</label>
+    <label><input type="radio" name="bgt" value="gradient" ${sl.bgType==='gradient'?'checked':''}> グラデ</label>
+  </div></div>
+  ${sl.bgType==='solid'
+    ?`<div class="pr"><label>色</label><input type="color" class="p-bgc" value="${sl.bgColor}"></div>`
+    :`<div class="pr"><label>色①</label><input type="color" class="p-bgf" value="${sl.bgFrom}"></div>
+      <div class="pr"><label>色②</label><input type="color" class="p-bgt2" value="${sl.bgTo}"></div>
+      <div class="pr"><label>角度</label><input type="range" class="p-bga" value="${sl.bgAngle}" min="0" max="360"><span class="unit p-bga-v">${sl.bgAngle}°</span></div>`}
+</div>
+<div class="psec"><h3>画像</h3>
+  ${sl.image
+    ?`<div class="pr"><label>X</label><input type="range" class="p-ix" value="${sl.image.x}" min="0" max="100"><span class="unit p-ix-v">${Math.round(sl.image.x)}%</span></div>
+      <div class="pr"><label>Y</label><input type="range" class="p-iy" value="${sl.image.y}" min="0" max="100"><span class="unit p-iy-v">${Math.round(sl.image.y)}%</span></div>
+      <div class="pr"><label>サイズ</label><input type="range" class="p-isc" value="${(sl.image.scale||1)*100}" min="10" max="300"><span class="unit p-isc-v">${Math.round((sl.image.scale||1)*100)}%</span></div>
+      <div class="pr"><label>透明度</label><input type="range" class="p-iop" value="${(sl.image.opacity??1)*100}" min="0" max="100"><span class="unit p-iop-v">${Math.round((sl.image.opacity??1)*100)}%</span></div>
+      <button class="btn danger p-idel" style="width:100%;margin-top:4px">画像を削除</button>`
+    :`<button class="btn p-iup" style="width:100%">＋ 画像をアップロード</button>
+      <input type="file" class="img-fi" accept="image/*" style="display:none">`}
+</div>
+<div class="psec"><h3>BGM・音声</h3>
+  ${sl.audio
+    ?`<div class="fdisp">${sl.audio.name}</div>
+      <div class="pr"><label>音量</label><input type="range" class="p-av" value="${(sl.audio.vol??1)*100}" min="0" max="100"><span class="unit p-av-v">${Math.round((sl.audio.vol??1)*100)}%</span></div>
+      <button class="btn danger p-adel" style="width:100%;margin-top:4px">音声を削除</button>`
+    :`<button class="btn p-aup" style="width:100%">＋ 音声をアップロード</button>
+      <input type="file" class="aud-fi" accept="audio/*" style="display:none">`}
+</div>
+<div class="psec"><h3>テキスト</h3>
+  <div class="tli-list">
+    ${sl.texts.map(t=>`<div class="tli${t.id===S.selTid?' active':''}" data-tid="${t.id}">
+      <div class="tli-hdr"><span class="tprev">${t.content.replace(/\n/g,'↵')}</span>
+      <span class="sdel" data-dtid="${t.id}">×</span></div></div>`).join('')}
+  </div>
+  <button class="btn p-tadd" style="width:100%;margin-top:5px">＋ テキスト追加</button>
+</div>
+${st?`<div class="psec"><h3>テキスト設定</h3>
+  <div class="pr"><label>内容</label><textarea class="p-tc" rows="3">${st.content}</textarea></div>
+  <div class="pr"><label>フォント</label>
+    <select class="p-tfont">${FONTS.map(f=>`<option value="${f.v}"${st.family===f.v?' selected':''}>${f.l}</option>`).join('')}</select>
+  </div>
+  <div class="font-prev" style="font-family:${st.family}">${st.content.split('\n')[0]||'あいうえお'}</div>
+  <div class="pr"><label>色</label><input type="color" class="p-tco" value="${st.color}"></div>
+  <div class="pr"><label>サイズ</label><input type="range" class="p-tsz" value="${st.sz}" min="2" max="20"><span class="unit p-tsz-v">${st.sz}%</span></div>
+  <div class="pr"><label>X</label><input type="range" class="p-tx" value="${st.x}" min="0" max="100"><span class="unit p-tx-v">${Math.round(st.x)}%</span></div>
+  <div class="pr"><label>Y</label><input type="range" class="p-ty" value="${st.y}" min="0" max="100"><span class="unit p-ty-v">${Math.round(st.y)}%</span></div>
+  <div class="pr p-tal-row"${st.vertical?' style="display:none"':''}>
+    <label>揃え</label>
+    <select class="p-tal">
+      <option value="left"${st.align==='left'?' selected':''}>左</option>
+      <option value="center"${st.align==='center'?' selected':''}>中央</option>
+      <option value="right"${st.align==='right'?' selected':''}>右</option>
+    </select></div>
+  <div class="pr" style="gap:12px">
+    <label style="min-width:auto"><input type="checkbox" class="p-tb"${st.bold?' checked':''}> 太字</label>
+    <label style="min-width:auto"><input type="checkbox" class="p-ti"${st.italic?' checked':''}> 斜体</label>
+    <label style="min-width:auto"><input type="checkbox" class="p-tsh"${st.shadow?' checked':''}> 影</label>
+    <label style="min-width:auto"><input type="checkbox" class="p-tvt"${st.vertical?' checked':''}> 縦書き</label>
+  </div>
+  <div class="pr"><label>アニメ</label>
+    <select class="p-tanim">
+      <option value="none"${(st.anim||'none')==='none'?' selected':''}>なし</option>
+      <option value="typing"${st.anim==='typing'?' selected':''}>タイピング</option>
+    </select>
+  </div>
+  <div class="p-anim-opts"${(st.anim||'none')==='none'?' style="display:none"':''}>
+    <div class="pr"><label>遅延</label><input type="range" class="p-tdelay" value="${st.animDelay||0}" min="0" max="10" step="0.1"><span class="unit p-tdelay-v">${(st.animDelay||0).toFixed(1)}s</span></div>
+    <div class="pr"><label>時間</label><input type="range" class="p-tdur" value="${st.animDur||1}" min="0.2" max="10" step="0.1"><span class="unit p-tdur-v">${(st.animDur||1).toFixed(1)}s</span></div>
+  </div>
+</div>`:''}`;
+}
+
+function bindProps(sl,st,root){
+  const q=s=>root.querySelector(s);
+  const on=(s,ev,fn)=>{const el=q(s);if(el)el.addEventListener(ev,fn);};
+
+  on('.p-dur','change',()=>{sl.dur=parseFloat(q('.p-dur').value)||3;renderList();});
+  root.querySelectorAll('input[name="bgt"]').forEach(r=>r.addEventListener('change',()=>{sl.bgType=r.value;renderProps();redrawPreview();rThumb(sl);}));
+  on('.p-bgc','input',()=>{sl.bgColor=q('.p-bgc').value;redrawPreview();rThumb(sl);});
+  on('.p-bgf','input',()=>{sl.bgFrom=q('.p-bgf').value;redrawPreview();rThumb(sl);});
+  on('.p-bgt2','input',()=>{sl.bgTo=q('.p-bgt2').value;redrawPreview();rThumb(sl);});
+  on('.p-bga','input',()=>{sl.bgAngle=+q('.p-bga').value;q('.p-bga-v').textContent=sl.bgAngle+'°';redrawPreview();rThumb(sl);});
+
+  on('.p-iup','click',()=>q('.img-fi').click());
+  on('.img-fi','change',e=>{
+    const f=e.target.files[0];if(!f)return;
+    const fr=new FileReader();
+    fr.onload=ev=>{const img=new Image();img.onload=()=>{sl.image={src:ev.target.result,x:50,y:50,scale:1,opacity:1};sl._img=img;renderProps();redrawPreview();rThumb(sl);};img.src=ev.target.result;};
+    fr.readAsDataURL(f);
+  });
+  on('.p-idel','click',()=>{sl.image=null;sl._img=null;renderProps();redrawPreview();rThumb(sl);});
+  const iRng=(cls,prop,factor)=>on(cls,'input',()=>{sl.image[prop]=+q(cls).value/(factor||1);q(cls+'-v').textContent=Math.round(sl.image[prop]*(factor||1))+'%';redrawPreview();rThumb(sl);});
+  iRng('.p-ix','x');iRng('.p-iy','y');iRng('.p-isc','scale',100);iRng('.p-iop','opacity',100);
+
+  on('.p-aup','click',()=>q('.aud-fi').click());
+  on('.aud-fi','change',e=>{const f=e.target.files[0];if(!f)return;sl.audio={src:URL.createObjectURL(f),name:f.name,vol:1};renderProps();});
+  on('.p-adel','click',()=>{sl.audio=null;renderProps();});
+  on('.p-av','input',()=>{sl.audio.vol=+q('.p-av').value/100;q('.p-av-v').textContent=Math.round(sl.audio.vol*100)+'%';});
+
+  root.querySelectorAll('.tli').forEach(el=>el.addEventListener('click',e=>{
+    if(e.target.dataset.dtid){sl.texts=sl.texts.filter(t=>t.id!==e.target.dataset.dtid);if(S.selTid===e.target.dataset.dtid)S.selTid=null;renderProps();redrawPreview();rThumb(sl);return;}
+    S.selTid=el.dataset.tid;renderProps();redrawPreview();
+    if(isMobile())setTab('preview');
+  }));
+  on('.p-tadd','click',()=>{const t=newText();sl.texts.push(t);S.selTid=t.id;renderProps();redrawPreview();rThumb(sl);});
+
+  if(!st)return;
+  on('.p-tc','input',()=>{
+    st.content=q('.p-tc').value;redrawPreview();rThumb(sl);
+    root.querySelectorAll('.tprev').forEach(v=>v.textContent=st.content.replace(/\n/g,'↵'));
+    const fp=q('.font-prev');if(fp)fp.textContent=st.content.split('\n')[0]||'あいうえお';
+  });
+  on('.p-tfont','change',async()=>{
+    st.family=q('.p-tfont').value;
+    const fp=q('.font-prev');if(fp)fp.style.fontFamily=st.family;
+    try{
+      await document.fonts.load(`400 16px ${st.family}`);
+      await document.fonts.ready;
+      requestAnimationFrame(()=>{redrawPreview();rThumb(sl);});
+    }catch(e){
+      redrawPreview();rThumb(sl);
+    }
+  });
+  on('.p-tco','input',()=>{st.color=q('.p-tco').value;redrawPreview();rThumb(sl);});
+  on('.p-tsz','input',()=>{st.sz=+q('.p-tsz').value;q('.p-tsz-v').textContent=st.sz+'%';redrawPreview();rThumb(sl);});
+  on('.p-tx','input',()=>{st.x=+q('.p-tx').value;q('.p-tx-v').textContent=Math.round(st.x)+'%';redrawPreview();});
+  on('.p-ty','input',()=>{st.y=+q('.p-ty').value;q('.p-ty-v').textContent=Math.round(st.y)+'%';redrawPreview();});
+  on('.p-tal','change',()=>{st.align=q('.p-tal').value;redrawPreview();rThumb(sl);});
+  on('.p-tb','change',()=>{st.bold=q('.p-tb').checked;redrawPreview();rThumb(sl);});
+  on('.p-ti','change',()=>{st.italic=q('.p-ti').checked;redrawPreview();rThumb(sl);});
+  on('.p-tsh','change',()=>{st.shadow=q('.p-tsh').checked;redrawPreview();rThumb(sl);});
+  on('.p-tvt','change',()=>{
+    st.vertical=q('.p-tvt').checked;
+    const row=root.querySelector('.p-tal-row');
+    if(row)row.style.display=st.vertical?'none':'';
+    redrawPreview();rThumb(sl);
+  });
+  on('.p-tanim','change',()=>{
+    st.anim=q('.p-tanim').value;
+    const opts=root.querySelector('.p-anim-opts');
+    if(opts)opts.style.display=st.anim==='none'?'none':'';
+    redrawPreview();rThumb(sl);
+  });
+  on('.p-tdelay','input',()=>{st.animDelay=+q('.p-tdelay').value;q('.p-tdelay-v').textContent=st.animDelay.toFixed(1)+'s';});
+  on('.p-tdur','input',()=>{st.animDur=+q('.p-tdur').value;q('.p-tdur-v').textContent=st.animDur.toFixed(1)+'s';});
+}
+
+// ── CANVAS DRAG ──────────────────────────────────
+let drag=null;
+function canvasPos(cx,cy){const r=pc.getBoundingClientRect();return{x:(cx-r.left)/cW*100,y:(cy-r.top)/cH*100};}
+function dragStart(cx,cy){
+  if(S.cur<0)return;const sl=S.slides[S.cur],{x:mx,y:my}=canvasPos(cx,cy);
+  for(let i=sl.texts.length-1;i>=0;i--){const t=sl.texts[i];if(Math.abs(t.x-mx)<15&&Math.abs(t.y-my)<10){drag={t,sx:mx,sy:my,ox:t.x,oy:t.y};S.selTid=t.id;renderProps();return;}}
+}
+function dragMove(cx,cy){
+  if(!drag)return;const{x:mx,y:my}=canvasPos(cx,cy);
+  drag.t.x=Math.max(0,Math.min(100,drag.ox+(mx-drag.sx)));
+  drag.t.y=Math.max(0,Math.min(100,drag.oy+(my-drag.sy)));
+  redrawPreview();
+  const p=document.getElementById('panel-props');
+  const px=p.querySelector('.p-tx'),py=p.querySelector('.p-ty');
+  const pvx=p.querySelector('.p-tx-v'),pvy=p.querySelector('.p-ty-v');
+  if(px){px.value=drag.t.x;if(pvx)pvx.textContent=Math.round(drag.t.x)+'%';}
+  if(py){py.value=drag.t.y;if(pvy)pvy.textContent=Math.round(drag.t.y)+'%';}
+}
+function dragEnd(){if(drag){rThumb(S.slides[S.cur]);drag=null;}}
+pc.addEventListener('mousedown',e=>dragStart(e.clientX,e.clientY));
+pc.addEventListener('mousemove',e=>dragMove(e.clientX,e.clientY));
+pc.addEventListener('mouseup',dragEnd);pc.addEventListener('mouseleave',dragEnd);
+pc.addEventListener('touchstart',e=>{dragStart(e.touches[0].clientX,e.touches[0].clientY);e.preventDefault();},{passive:false});
+pc.addEventListener('touchmove',e=>{dragMove(e.touches[0].clientX,e.touches[0].clientY);e.preventDefault();},{passive:false});
+pc.addEventListener('touchend',dragEnd);
+
+// ── ACTIONS ──────────────────────────────────────
+function selSlide(i){S.cur=i;S.selTid=null;renderList();renderProps();redrawPreview();}
+function delSlide(i){
+  S.slides.splice(i,1);
+  if(S.cur>=S.slides.length)S.cur=S.slides.length-1;
+  S.selTid=null;renderList();renderProps();redrawPreview();
+}
+function addSlide(){S.slides.push(newSlide());selSlide(S.slides.length-1);}
+
+document.getElementById('add-btn').addEventListener('click',addSlide);
+document.getElementById('prev-btn').addEventListener('click',()=>{if(S.cur>0)selSlide(S.cur-1);});
+document.getElementById('next-btn').addEventListener('click',()=>{if(S.cur<S.slides.length-1)selSlide(S.cur+1);});
+document.getElementById('stop-btn').addEventListener('click',stopPlay);
+document.getElementById('ratio-sel').addEventListener('change',e=>{S.ratio=e.target.value;sizeCanvas();renderList();redrawPreview();});
+
+// ── PLAYBACK ─────────────────────────────────────
+let audEls=[];
+function totalDur(){return S.slides.reduce((a,s)=>a+s.dur,0);}
+function stopPlay(){
+  S.playing=false;if(playTimer){clearTimeout(playTimer);playTimer=null;}
+  audEls.forEach(a=>{a.pause();a.currentTime=0;});audEls=[];
+  document.getElementById('play-btn').textContent='▶';
+  document.getElementById('tl-prog').style.width='0%';
+  document.getElementById('time-disp').textContent='0.0 / 0.0s';
+}
+function playFrom(idx,gs){
+  if(!S.playing||idx>=S.slides.length){stopPlay();return;}
+  const sl=S.slides[idx];
+  S.cur=idx;renderList();
+  if(sl.audio){const a=new Audio(sl.audio.src);a.volume=sl.audio.vol??1;a.play().catch(()=>{});audEls.push(a);}
+  const t0=performance.now(),total=totalDur();
+  const hasAnim=sl.texts.some(t=>t.anim!=='none');
+  (function tick(){if(!S.playing)return;const dt=(performance.now()-t0)/1000,ge=gs+dt;
+    document.getElementById('tl-prog').style.width=Math.min(100,(ge/total)*100)+'%';
+    document.getElementById('time-disp').textContent=`${ge.toFixed(1)} / ${total.toFixed(1)}s`;
+    // アニメがあるカットは毎フレーム再描画、なければ1回だけ
+    if(hasAnim){drawSlide(sl,ctx,cW,cH,S.selTid,dt);}
+    else if(dt<0.05){redrawPreview();}
+    if(dt<sl.dur)requestAnimationFrame(tick);})();
+  playTimer=setTimeout(()=>{audEls.forEach(a=>a.pause());audEls=[];playFrom(idx+1,gs+sl.dur);},sl.dur*1000);
+}
+document.getElementById('play-btn').addEventListener('click',()=>{
+  if(S.playing){stopPlay();return;}
+  if(!S.slides.length)return;
+  if(isMobile())setTab('preview');
+  S.playing=true;document.getElementById('play-btn').textContent='⏹';playFrom(0,0);
+});
+
+// ── EXPORT ───────────────────────────────────────
+let cancelExport=false;
+document.getElementById('exp-cancel').addEventListener('click',()=>{cancelExport=true;document.getElementById('exp-ov').classList.remove('show');});
+document.getElementById('export-btn').addEventListener('click',async()=>{
+  if(!S.slides.length){alert('カットがありません');return;}
+  cancelExport=false;
+  const ov=document.getElementById('exp-ov'),bar=document.getElementById('exp-bar'),status=document.getElementById('exp-status');
+  ov.classList.add('show');bar.style.width='0%';
+  const r=RATIOS[S.ratio],ec=document.createElement('canvas');
+  ec.width=r.ew;ec.height=r.eh;const ectx=ec.getContext('2d');
+  const audioCtx=new AudioContext(),dest=audioCtx.createMediaStreamDestination();
+  const combined=new MediaStream([...ec.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]);
+  const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';
+  const rec=new MediaRecorder(combined,{mimeType:mime,videoBitsPerSecond:8000000});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data.size>0)chunks.push(e.data);};
+  rec.start();
+  const total=totalDur();let elapsed=0;
+  for(let i=0;i<S.slides.length;i++){
+    if(cancelExport)break;
+    const sl=S.slides[i];status.textContent=`カット ${i+1}/${S.slides.length} 処理中...`;
+    let aEl=null;
+    if(sl.audio){aEl=new Audio(sl.audio.src);aEl.volume=sl.audio.vol??1;const src=audioCtx.createMediaElementSource(aEl);src.connect(dest);src.connect(audioCtx.destination);aEl.play().catch(()=>{});}
+    await new Promise(res=>{const t0=performance.now(),dur=sl.dur*1000;
+      (function frame(){const dt=performance.now()-t0;drawSlide(sl,ectx,r.ew,r.eh,null,dt/1000);bar.style.width=Math.min(100,((elapsed+dt/1000)/total)*100)+'%';if(!cancelExport&&dt<dur)requestAnimationFrame(frame);else res();})();
+    });
+    if(aEl)aEl.pause();elapsed+=sl.dur;
+  }
+  rec.stop();await new Promise(res=>rec.onstop=res);audioCtx.close();ov.classList.remove('show');
+  if(!cancelExport){const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='slide_export.webm';a.click();URL.revokeObjectURL(url);}
+});
+
+// ── INIT ─────────────────────────────────────────
+async function preloadFonts(){
+  const loads=FONTS.map(f=>document.fonts.load(`1em ${f.v}`));
+  try{
+    await Promise.all(loads);
+    await document.fonts.ready;
+  }catch(e){console.warn('font preload:',e);}
+}
+
+window.addEventListener('resize',()=>{sizeCanvas();redrawPreview();renderList();});
+requestAnimationFrame(()=>{
+  sizeCanvas();
+  S.slides.push(newSlide());
+  selSlide(0);
+  preloadFonts().then(()=>redrawPreview());
+});
+</script>
+</body>
+</html>
